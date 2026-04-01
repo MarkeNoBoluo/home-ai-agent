@@ -1,0 +1,46 @@
+# Home AI Agent - Default Configuration
+# Override with config/custom_config.yaml or HOME_AI_CONFIG env var
+
+# Application settings
+app:
+  name: "Home AI Agent"
+  version: "0.1.0"
+  log_level: "INFO"
+  log_dir: "logs"
+  
+# Module discovery
+modules:
+  enabled: []
+  disabled: []
+  
+# Database configuration
+database:
+  type: "sqlite"
+  path: "data/database.db"
+  pool_size: 5
+  
+# Logging configuration
+logging:
+  json_format: true
+  console_level: "INFO"
+  file_level: "DEBUG"
+  prometheus_port: 9090
+  
+# Module-specific configurations
+# These are passed to modules during initialization
+voice:
+  wake_word: "hey_assistant"
+  sensitivity: 0.5
+  stt_model: "whisper-tiny"
+  
+memory:
+  storage_path: "data/memory"
+  max_history: 1000
+  
+iot:
+  mqtt_broker: "localhost"
+  mqtt_port: 1883
+  
+vision:
+  camera_device: "/dev/video0"
+  detection_interval: 5.0
