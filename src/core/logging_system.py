@@ -18,13 +18,70 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pythonjsonlogger import jsonlogger
+try:
+    from pythonjsonlogger import jsonlogger
+
+    _JSON_LOGGER_AVAILABLE = True
+except ImportError:
+    jsonlogger = None  # type: ignore
+    _JSON_LOGGER_AVAILABLE = False
 
 if TYPE_CHECKING:
     from src.core.config import Config
 
 
-class CustomJsonFormatter(jsonlogger.JsonFormatter):
+if _JSON_LOGGER_AVAILABLE:
+
+    class CustomJsonFormatter(jsonlogger.JsonFormatter):
+        """Custom JSON formatter with structured fields.
+
+        Adds standardized fields to all log records:
+        - timestamp: ISO 8601 format
+        - level: Log level name
+        - module: Logger name
+        - function: Function name
+        - line: Line number
+        """
+
+        def add_fields(
+            self,
+            log_record: dict,
+            record: logging.LogRecord,
+            message_dict: dict,
+        ) -> None:
+            """Add custom fields to log record.
+
+            Args:
+                log_record: The log record dict to modify.
+                record: The original logging record.
+                message_dict: Message dict from formatter.
+            """
+            super().add_fields(log_record, record, message_dict)
+
+            # Add standardized timestamp
+            log_record["timestamp"] = datetime.now(timezone.utc).isoformat()
+
+            # Add log level
+            log_record["level"] = record.levelname
+
+            # Add location info
+            log_record["module"] = record.module
+            log_record["function"] = record.funcName
+            log_record["line"] = record.lineno
+
+            # Add logger name (short)
+            log_record["logger"] = record.name
+
+            # Rename 'message' if using json logger style
+            if "message" not in log_record and "msg" in record.__dict__:
+                log_record["message"] = record.getMessage()
+
+            # Remove excess fields that aren't needed
+            for field in ["name", "msg", "args", "created", "msecs", "relativeCreated"]:
+                log_record.pop(field, None)
+else:
+    # Fallback formatter when pythonjsonlogger is not available
+    CustomJsonFormatter = None  # type: ignore
     """Custom JSON formatter with structured fields.
 
     Adds standardized fields to all log records:
@@ -155,7 +212,7 @@ def setup_logging(
     )
     file_handler.setLevel(getattr(logging, file_level.upper(), logging.DEBUG))
 
-    if json_logs:
+    if json_logs and CustomJsonFormatter is not None:
         file_formatter = CustomJsonFormatter("%(timestamp)s %(level)s %(name)s %(message)s")
     else:
         file_formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
